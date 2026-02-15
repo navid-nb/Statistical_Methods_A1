@@ -1,0 +1,14 @@
+
+# Environment
+.Rproj.user
+.Rhistory
+.RData
+.Ruserdata
+
+# renv 
+renv/library/
+renv/staging/
+renv/copy/
+
+# Outputs
+outputs/
