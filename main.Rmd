@@ -19,10 +19,12 @@ library(psych)
 library(knitr)
 # Load custom functions
 source(here("src", "f_forecast_var.R"))
+source(here("src", "f_backtest_var.R"))
 
 ```
 
-***
+------------------------------------------------------------------------
+
 ### 1- load data, calculate log-returns starting from January 2005 and report descriptive statistics for a quick sanity check.
 
 ```{r data-preparation, message=FALSE}
@@ -42,8 +44,6 @@ table.Stats(log_returns) |>
 
 
 ```
-
-
 
 ### 2- Static VaR Estimation
 
@@ -75,12 +75,40 @@ knitr::kable(static_results, digits = 6,
              caption = "GARCH(1,1) Static Parameters and 95% VaR Forecasts")
 
 ```
+
 ### 3- Backtesting
+
 ```{r backtesting, message=FALSE}
+gamma <- 0.95
+T_window <- 1000
+H <- 1000
 
+# Safety checks (helpful during knit)
+stopifnot(exists("log_returns"))
+stopifnot(inherits(log_returns, "xts"))
+stopifnot(all(c("SP500","FTSE100") %in% colnames(log_returns)))
 
-```
+# Define ret2 INSIDE the chunk (so knit can see it)
+ret2 <- log_returns[, c("SP500", "FTSE100")]
 
+bt <- f_backtest_var(
+  log_returns = ret2,          # <-- lowercase, must match function
+  window = T_window,
+  horizon = H,
+  level = gamma,
+  output_dir = here("output"),
+  save_png = TRUE,
+  save_rda = TRUE,
+  progress_every = 50
+)
 
+# Print summary table
+knitr::kable(bt$summary, digits = 6,
+             caption = "Backtest summary: VaR(95%) breaches over next 1000 days")
 
+# Show saved file paths
+cat("\nSaved plot to:", bt$png_path, "\n")
+cat("Saved results to:", bt$rda_path, "\n")
 
+# Display plot in knitted HTML
+knitr::include_graphics(bt$png_path)
