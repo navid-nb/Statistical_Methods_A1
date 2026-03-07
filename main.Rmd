@@ -17,6 +17,7 @@ library(xts)
 library(zoo)
 library(psych)
 library(knitr)
+library(future.apply)
 # Load custom functions
 source(here("src", "f_forecast_var.R"))
 source(here("src", "f_backtest_var.R"))
@@ -88,36 +89,22 @@ knitr::kable(static_results, digits = 8,
 ### 3- Backtesting
 
 ```{r backtesting, message=FALSE}
-gamma <- 0.95
-T_window <- 1000
-H <- 1000
-
-# Safety checks (helpful during knit)
-stopifnot(exists("log_returns"))
-stopifnot(inherits(log_returns, "xts"))
-stopifnot(all(c("SP500","FTSE100") %in% colnames(log_returns)))
-
-# Define ret2 INSIDE the chunk (so knit can see it)
-ret2 <- log_returns[, c("SP500", "FTSE100")]
 
 bt <- f_backtest_var(
-  log_returns = ret2,          # <-- lowercase, must match function
-  window = T_window,
-  horizon = H,
-  level = gamma,
-  output_dir = here("output"),
-  save_png = TRUE,
-  save_rda = TRUE,
-  progress_every = 50
+  log_ret = log_returns,          
+  window = 1000,
+  horizon = 1000,
+  level = 0.95,
+  output_dir = here("output")
 )
 
 # Print summary table
-knitr::kable(bt$summary, digits = 6,
+knitr::kable(bt$summary, digits = 8,
              caption = "Backtest summary: VaR(95%) breaches over next 1000 days")
-
-# Show saved file paths
-cat("\nSaved plot to:", bt$png_path, "\n")
-cat("Saved results to:", bt$rda_path, "\n")
 
 # Display plot in knitted HTML
 knitr::include_graphics(bt$png_path)
+
+```
+
+
