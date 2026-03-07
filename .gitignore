@@ -10,4 +10,5 @@ renv/library/
 renv/staging/
 renv/copy/
 
-
+.DS_Store
+.tex
