@@ -8,6 +8,17 @@ output:
   html_document:
     code_folding: "show"
 ---
+# Important Remark: 
+the optimization method can be changed by setting the value of "OPT_METHOD" variable to either "constrOptim" or "DE". The default is set to "constrOptim". The assignment structure and the fact that the inital guess is provided in the code made us belive a simple method like "constrOptim" is expected. On the other hand, in a real world scenario, we certainly need a general optimizer (or at list trying it).
+note that the result does not change dramatically (the problem is not highly non-convex), but both methods are implemented and tested.
+
+If you choose "constrOptim" the code should take a few seconds to run, but if you choose "DE" it might take a few minutes (depending on your machine) due to the nature of the optimization algorithm. either way, the back-testing uses parallel processing to speed up the computations. 
+
+```{r Optimization Method, message=FALSE}
+
+OPT_METHOD = "constrOptim" # "constrOptim" or "DE"
+```
+
 
 ```{r setup, include=FALSE}
 #Load all packages
@@ -18,6 +29,7 @@ library(zoo)
 library(psych)
 library(knitr)
 library(future.apply)
+library(DEoptim)
 # Load custom functions
 source(here("src", "f_forecast_var.R"))
 source(here("src", "f_backtest_var.R"))
@@ -64,8 +76,8 @@ sp500_vec <- as.numeric(log_returns[, "SP500"])
 ftse_vec  <- as.numeric(log_returns[, "FTSE100"])
 
 # Estimate Static VaR 
-VaR_static_sp500 <- f_forecast_var(sp500_vec[1:1000], gamma)
-VaR_static_ftse  <- f_forecast_var(ftse_vec[1:1000], gamma)
+VaR_static_sp500 <- f_forecast_var(sp500_vec[1:1000], gamma, opt_method = OPT_METHOD)
+VaR_static_ftse  <- f_forecast_var(ftse_vec[1:1000], gamma, opt_method = OPT_METHOD)
 
 # Create a summary table of the estimated parameters
 static_results <- data.frame(
@@ -74,7 +86,8 @@ static_results <- data.frame(
   Alpha = c(VaR_static_sp500$GARCH_param[2], VaR_static_ftse$GARCH_param[2]),
   Beta  = c(VaR_static_sp500$GARCH_param[3], VaR_static_ftse$GARCH_param[3]),
   Volatility_1001= c(sqrt(VaR_static_sp500$ConditionalVariances[1001]), sqrt(VaR_static_ftse$ConditionalVariances[1001])),
-  VaR_Forecast = c(VaR_static_sp500$VaR_Forecast, VaR_static_ftse$VaR_Forecast)
+  VaR_Forecast = c(VaR_static_sp500$VaR_Forecast, VaR_static_ftse$VaR_Forecast),
+  NLL = c(VaR_static_sp500$NLL, VaR_static_ftse$NLL)
 )
 
 knitr::kable(static_results, digits = 8, 
@@ -95,7 +108,8 @@ bt <- f_backtest_var(
   window = 1000,
   horizon = 1000,
   level = 0.95,
-  output_dir = here("output")
+  output_dir = here("output"),
+  opt_method = OPT_METHOD
 )
 
 # Print summary table

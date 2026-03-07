@@ -1,5 +1,5 @@
 
-f_forecast_var <- function(y, level) {
+f_forecast_var <- function(y, level, opt_method = "constrOptim") {
   ### Compute the VaR forecast of a GARCH(1,1) model with Normal errors at the desired risk level
   #  INPUTS
   #   y     : [vector] (T x 1) of observations (log-returns)
@@ -26,10 +26,36 @@ f_forecast_var <- function(y, level) {
   b      <- c(LB, -0.99999)
   
   # Run the optimization
-  opt <- constrOptim(theta = theta0, f = f_nll, grad = NULL,method = "Nelder-Mead", 
-                     ui = A, ci = b, y = y)
-
-  theta_mle <- opt$par
+  if (opt_method == "constrOptim") {
+    
+    opt <- constrOptim(theta = theta0, f = f_nll, grad = NULL, method = "Nelder-Mead", 
+                       ui = A, ci = b, y = y)
+    theta_mle <- opt$par
+    nll_opt <- opt$value
+    
+  } else if (opt_method == "DE") {
+    
+    # DEoptim requires distinct lower/upper bound vectors instead of A & b
+    lower_bounds <- c(1e-9, 1e-9, 1e-9)
+    upper_bounds <- c(5 * var(y), 0.99999, 0.99999)
+    
+    # Enforce the row 4 constraint (alpha + beta <= 0.99999) using a penalty
+    f_nll_penalized <- function(theta, y) {
+      if ((theta[2] + theta[3]) >= 0.99999) return(1e10) 
+      return(f_nll(theta, y))
+    }
+    
+    opt <- DEoptim::DEoptim(fn = f_nll_penalized, 
+                            lower = lower_bounds, 
+                            upper = upper_bounds, 
+                            control = DEoptim::DEoptim.control(trace = FALSE, strategy = 4,NP = 100, itermax = 3000), 
+                            y = y)
+    theta_mle <- opt$optim$bestmem
+    names(theta_mle) <- NULL
+    nll_opt <- opt$optim$bestval
+    
+  }
+  
   
   # Recompute the conditional variance
   sig2 <- f_ht(theta_mle, y)
@@ -39,7 +65,8 @@ f_forecast_var <- function(y, level) {
   
   out <- list(VaR_Forecast = VaR, 
               ConditionalVariances = sig2, 
-              GARCH_param = theta_mle)
+              GARCH_param = theta_mle,
+              NLL = nll_opt)
   
   out
 }

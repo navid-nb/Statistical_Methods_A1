@@ -1,6 +1,6 @@
 
 # Core Rolling Function 
-f_roll_var <- function(log_ret, window, horizon, level) {
+f_roll_var <- function(log_ret, window, horizon, level, opt_method = "constrOptim") {
   ### Computes rolling 1-step-ahead VaR forecasts for a single return series
   #  INPUTS
   #   log_ret : [vector] Numeric vector of log-returns
@@ -66,7 +66,7 @@ f_plot_backtest <- function(ret_bt, VaR_bt, level, png_path = NULL) {
 
 # Main Wrapper Function (too keep the Rmd clean)
 f_backtest_var <- function(log_ret, window, horizon, level, 
-                           output_dir = "output") {
+                           output_dir = "output", opt_method = "constrOptim") {
   
   # Slice realized returns for the backtest period
   ret_bt <- log_ret[(window + 1):(window + horizon), ]
@@ -74,7 +74,7 @@ f_backtest_var <- function(log_ret, window, horizon, level,
   # Compute rolling VaR across all columns and format as xts
   var_matrix <- sapply(colnames(log_ret), function(sym) {
     cat("Calculating rolling VaR for", sym, "...\n")
-    f_roll_var(coredata(log_ret[, sym]), window, horizon, level)
+    f_roll_var(coredata(log_ret[, sym]), window, horizon, level, opt_method)
   })
   VaR_bt <- xts(var_matrix, order.by = index(ret_bt))
   
