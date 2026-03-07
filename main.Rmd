@@ -23,7 +23,7 @@ source(here("src", "f_backtest_var.R"))
 
 ```
 
-------------------------------------------------------------------------
+***
 
 ### 1- load data, calculate log-returns starting from January 2005 and report descriptive statistics for a quick sanity check.
 
@@ -32,19 +32,23 @@ source(here("src", "f_backtest_var.R"))
 
 load(here("data", "indices.rda"))
 
+# start from Jan 2005
 prices_filtered <- prices[index(prices) >= as.Date("2005-01-01"), ]
-                          
+
+# Calculate log-returns and remove the first NA value                          
 log_returns <- CalculateReturns(prices_filtered, method = "log")[-1]
 
 headTail(fortify.zoo(log_returns)) |>
-  knitr::kable(caption = "log-returns starting from Jan 2005")
+  knitr::kable(caption = "log-returns starting from Jan 2005:")
 
 table.Stats(log_returns) |> 
-  knitr::kable(caption = "Descriptive stats for quick sanity check")
+  knitr::kable(caption = "Descriptive stats for quick sanity check:")
 
 
 ```
+**Interpretation:** Both indices have the same number of observations and there is no NA value. The min and max of returns and other stats look reasonable too. So we can continue with the analysis (the data looks valid).
 
+***
 ### 2- Static VaR Estimation
 
 static estimation of the 95% Value-at-Risk using the first 1000 values for both indices.
@@ -54,7 +58,7 @@ static estimation of the 95% Value-at-Risk using the first 1000 values for both 
 # Risk level
 gamma <- 0.95
 
-# Extract returns as numeric vectors
+# Extract returns as numeric vectors for efficiency
 sp500_vec <- as.numeric(log_returns[, "SP500"])
 ftse_vec  <- as.numeric(log_returns[, "FTSE100"])
 
@@ -68,13 +72,18 @@ static_results <- data.frame(
   Omega = c(VaR_static_sp500$GARCH_param[1], VaR_static_ftse$GARCH_param[1]),
   Alpha = c(VaR_static_sp500$GARCH_param[2], VaR_static_ftse$GARCH_param[2]),
   Beta  = c(VaR_static_sp500$GARCH_param[3], VaR_static_ftse$GARCH_param[3]),
+  Volatility_1001= c(sqrt(VaR_static_sp500$ConditionalVariances[1001]), sqrt(VaR_static_ftse$ConditionalVariances[1001])),
   VaR_Forecast = c(VaR_static_sp500$VaR_Forecast, VaR_static_ftse$VaR_Forecast)
 )
 
-knitr::kable(static_results, digits = 6, 
+knitr::kable(static_results, digits = 8, 
              caption = "GARCH(1,1) Static Parameters and 95% VaR Forecasts")
 
 ```
+
+**Interpretation:** at T+1 (t=1001) the volatility of the S&P 500 is higher than FTSE 100, and consequently the VaR forecast for the S&P 500 is more negative (i.e. higher risk) than FTSE 100.
+
+***
 
 ### 3- Backtesting
 

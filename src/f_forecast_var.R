@@ -18,12 +18,12 @@ f_forecast_var <- function(y, level) {
   
   # Stationarity condition
   # Rows 1-3: omega >= LB[1], alpha >= LB[2], beta >= LB[3]
-  # Row 4: -1*alpha + -1*beta >= -0.9999 (alpha + beta <= 0.9999)
+  # Row 4: -1*alpha + -1*beta >= -0.99999 (alpha + beta <= 0.99999)
   A      <- rbind(c(1, 0, 0), 
                   c(0, 1, 0), 
                   c(0, 0, 1), 
                   c(0, -1, -1))
-  b      <- c(LB, -0.9999)
+  b      <- c(LB, -0.99999)
   
   # Run the optimization
   opt <- constrOptim(theta = theta0, f = f_nll, grad = NULL,method = "Nelder-Mead", 
@@ -92,9 +92,10 @@ f_ht <- function(theta, y)  {
   sig2[1] <- a0 / (1 - a1 - b1)
   
   # Compute conditional variance at each step
-  # Navid: cannot vectorize this part because of the recursive nature. we could use the filter function to run the loop at C level.
+  y2 <- y^2 # Pre-calculate for efficiency
+  
   for (t in 2:(T + 1)) {
-    sig2[t] <- a0 + a1 * y[t-1]^2 + b1 * sig2[t-1]
+    sig2[t] <- a0 + a1 * y2[t-1] + b1 * sig2[t-1]
   }
   
   return(sig2)
