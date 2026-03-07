@@ -107,4 +107,5 @@ knitr::include_graphics(bt$png_path)
 
 ```
 
+**Interpretation:** The breach rates for both indices are close to the expected 5% (1 - 0.95), with the S&P 500 having a slightly higher breach rate than the FTSE 100. The plot visually confirms that the realized returns rarely fall below the VaR forecasts.
 

@@ -10,5 +10,4 @@ renv/library/
 renv/staging/
 renv/copy/
 
-# Outputs
-outputs/
+
